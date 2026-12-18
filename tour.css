@@ -133,3 +133,11 @@ html{scroll-padding-bottom:95px}
 #routeInfo>.btn{margin-top:10px;width:100%}
 .distance .tools:empty,#routeInfo .tools:empty{display:none}
 #routeInfo .tools>*{white-space:normal}
+.grouped .pin{display:none}
+.cityCluster{background:#163fae;color:white;box-shadow:0 2px 6px #17264155;border:2px solid white;border-radius:18px;text-align:center;font:600 13px/31px system-ui}
+#routeDays{flex-wrap:wrap}
+#routeDays button{flex:auto}
+@media(max-width:550px){
+.cities button{font-size:clamp(10px,3vw,13px);min-width:0}
+#routeDays button{font-size:13px;padding:6px 4px}
+}

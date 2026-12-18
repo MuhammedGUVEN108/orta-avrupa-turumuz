@@ -37,22 +37,41 @@ function itinerary(i){
  (host?'<button class="pass stay">':'<article class="pass stay">')+heading('Konaklama',date)+'<b>'+(host?host.name+' ↗':'Konaklama yok')+'</b><small>'+address+'</small><small>'+note+'</small>'+(host?'</button>':'</article>');
  if(host)$('.stay').onclick=()=>choose(host,true);
 }
-function fit(){map.fitBounds(bounds,{padding:[32,32],animate:false})}
+function fit(){map.fitBounds(bounds,{padding:mapDay===-2?[65,55]:[32,32],animate:false})}
+const owner=new Map(cities.flatMap(c=>c.points.map(p=>[p,c])));
+const pointKey=p=>owner.get(p).key+'-'+p.id;
+const pointNumber=p=>mapDay<0&&p.kind==='g'?city.points.indexOf(p)+1:p.label;
+const pointName=p=>(mapDay===-2?owner.get(p).city+' · ':'')+p.name;
+const clusters=L.layerGroup().addTo(map);
+const savedMaps=L.layerGroup().addTo(map);
+function updateOverview(){
+ clusters.clearLayers();
+ const grouped=mapDay===-2&&map.getZoom()<11;
+ $('#map').classList.toggle('grouped',grouped);
+ if(!grouped)return;
+ for(const c of cities){
+  const group=c.points.filter(p=>p.kind==='g');
+  const icon=L.divIcon({className:'cityCluster',html:c.city+' · '+group.length,iconSize:[106,35],iconAnchor:[c.key==='viyana'?103:c.key==='bratislava'?3:53,17]});
+  const bounds=L.latLngBounds(c.points.map(coords));
+  L.marker(bounds.getCenter(),{icon,title:c.city}).on('click',()=>map.fitBounds(bounds,{padding:[28,28],animate:false,minZoom:11})).addTo(clusters);
+ }
+}
+map.on('zoomend',updateOverview);
 function choose(p,focus){
  point=p;
  refreshPins();
  let hours=$('#hours');
  if(!hours){hours=document.createElement('a');hours.id='hours';hours.target='_blank';hours.rel='noopener';hours.className='btn';hours.textContent='Saatleri kontrol et ↗';$('.selection').append(hours)}
  hours.hidden=p.kind!=='g';
- if(p.visit)$('.selected-note').textContent=p.visit;
- hours.href=p.source||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+city.city);
+
+ hours.href=p.source||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+owner.get(p).city);
  for(const [item,m] of markers){
   m.getElement()?.classList.toggle('active',item===p);
   m.setZIndexOffset(item===p?1000:item.kind==='g'?0:500);
  }
- for(const row of $('.list').children)row.setAttribute('aria-pressed',String(row.dataset.point===p.id));
- $('.selected-name').textContent=p.label+' · '+p.name;
- $('.selected-note').textContent=city.city+' · '+({g:'Gezi durağı',h:'Konaklama',t:'Ulaşım noktası'})[p.kind];
+ for(const row of $('.list').children)row.setAttribute('aria-pressed',String(row.dataset.point===pointKey(p)));
+ $('.selected-name').textContent=pointNumber(p)+' · '+p.name;
+ $('.selected-note').textContent=owner.get(p).city+' · '+(p.kind==='g'?((22+p.day)+' Ocak'+(p.visit?' · '+p.visit:'')):p.kind==='h'?'Konaklama':'Ulaşım noktası');
  $('.maps-link').href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(coords(p).join(','))+'&travelmode=walking';
  if(focus){
   map.setView(coords(p),Math.max(map.getZoom(),16),{animate:false});
@@ -66,19 +85,27 @@ function choose(p,focus){
 const routes=JSON.parse($('#routes').textContent);
 const km=m=>(m/1000).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:2})+' km';
 let mapDay=0,stationMode='hostel',useTransit=true;
-function show(i,d=day){
+function show(i,d=-1){
  const base=cities[i],days=plan.flatMap(([j],k)=>i===j?[k]:[]);
- mapDay=days.includes(d)?d:(i===1&&day===4?3:days[0]);
- const r=routes[mapDay],places=stops(mapDay);
- city={...base,points:[...places,...base.points.filter(p=>p.kind!=='g')]};
+ mapDay=d<0?d:days.includes(d)?d:(i===1&&day===4?3:days[0]);
+ const overview=mapDay===-2,all=mapDay<0;
+ const r=routes[mapDay],places=overview?routes.flatMap((_,d)=>stops(d)):all?days.flatMap(stops):stops(mapDay);
+ const extras=(overview?cities:[base]).flatMap(c=>c.points.filter(p=>p.kind!=='g'));
+ city={...base,points:[...places,...extras]};
  $('#routeDays').replaceChildren();
- for(const n of days){
-  const b=document.createElement('button');b.textContent=(22+n)+' Ocak';b.setAttribute('aria-pressed',n===mapDay);
+ for(const n of (overview?[]:[-1,...days])){
+  const b=document.createElement('button');b.textContent=n===-1?'Tüm duraklar':(22+n)+' Ocak';b.setAttribute('aria-pressed',n===mapDay);
   b.onclick=()=>show(i,n);$('#routeDays').append(b);
  }
  const mixed=!!r&&mapDay!==4&&useTransit;
  const {line,extra,meters:total}=walkPlan(mapDay,mixed,stationMode);
- $('#routeInfo').innerHTML=routeSummary(mapDay,mixed,stationMode);
+ $('#routeDays').hidden=overview;
+ $('#routeInfo').hidden=all;
+ $('.itinerary').hidden=overview;
+ $('.trip-note').hidden=overview;
+ $('.legend .text-muted').textContent=all?'Yeşil numara = gezildi':'Çizgi = yaya güzergâhı';
+ $('.fit-map').textContent=all?'Tümünü göster':'Rotaya dön';
+ $('#routeInfo').innerHTML=all?'':routeSummary(mapDay,mixed,stationMode);
  if(r&&mapDay!==4){
   const toggle=document.createElement('button');
   toggle.className='btn';
@@ -95,14 +122,21 @@ function show(i,d=day){
   $('#routeInfo').append(pick);
  }
  $("#geo").textContent="";
+ savedMaps.clearLayers();
+ if(overview&&!navigator.onLine){
+  for(const c of cities){
+   const o=map.project([...c.center].reverse(),c.z).subtract(L.point(c.screen).divideBy(2));
+   L.imageOverlay(c.image,[map.unproject(o,c.z),map.unproject(o.add(c.size),c.z)],{pane:'tilePane',zIndex:0}).addTo(savedMaps);
+  }
+ }
  if(fallback)fallback.remove();
  const origin=map.project([...city.center].reverse(),city.z).subtract(L.point(city.screen).divideBy(2));
  fallback=L.imageOverlay(city.image,[map.unproject(origin,city.z),map.unproject(origin.add(city.size),city.z)],{pane:'tilePane',zIndex:0});
 
  layer.clearLayers();markers.clear();
- for(const t of $('.cities').children)t.setAttribute('aria-pressed',String(t.dataset.city===city.key));
- itinerary(i);
- $('.city-summary').textContent=r?city.city+' · '+places.length+' durak · '+km(total):'Budapeşte · Dönüş günü';
+ for(const t of $('.cities').children)t.setAttribute('aria-pressed',String(t.dataset.city===(overview?'all':city.key)));
+ if(!overview)itinerary(i);
+ $('.city-summary').textContent=all?(overview?'4 şehir':city.city)+' · '+places.length+' durak':r?city.city+' · '+places.length+' durak · '+km(total):'Budapeşte · Dönüş günü';
  $('.trip-note').textContent=city.note;
  $('.list').replaceChildren();
  $('.stops-details summary').textContent='Durak listesi · '+city.points.length+' nokta';
@@ -115,13 +149,14 @@ function show(i,d=day){
   }
  }
  fit();
- if(!navigator.onLine)fallback.addTo(map);
+ if(overview){fallback=null;$('.offline').hidden=true}else if(!navigator.onLine)fallback.addTo(map);
+ updateOverview();
  for(const p of city.points){
-  const icon=L.divIcon({className:'pin '+p.kind,html:p.label,iconSize:[30,30]});
-  const marker=L.marker(coords(p),{icon,title:p.name}).bindTooltip(p.name,{direction:'top',offset:[0,-16]}).addTo(layer);
+  const icon=L.divIcon({className:'pin '+p.kind,html:pointNumber(p),iconSize:[30,30]});
+  const marker=L.marker(coords(p),{icon,title:pointName(p)}).bindTooltip(pointName(p),{direction:'top',offset:[0,-16]}).addTo(layer);
   marker.on('click',()=>{choose(p,false);if(map.getZoom()<15)map.setView(coords(p),15,{animate:false});marker.openTooltip()});markers.set(p,marker);
-  const row=document.createElement('button');row.className='btn';row.dataset.point=p.id;row.dataset.kind=p.kind;
-  row.innerHTML='<b>'+p.label+'</b>';row.append(p.name);row.onclick=()=>choose(p,true);$('.list').append(row);
+  const row=document.createElement('button');row.className='btn';row.dataset.point=pointKey(p);row.dataset.kind=p.kind;
+  row.innerHTML='<b>'+pointNumber(p)+'</b>';row.append(pointName(p));row.onclick=()=>choose(p,true);$('.list').append(row);
  }
  $('.list').scrollTop=0;choose(city.points[0],false);nearby();
 }
@@ -132,6 +167,11 @@ cities.forEach((c,i)=>{
  const t=document.createElement('button');t.dataset.city=c.key;t.innerHTML='<i class="flag '+c.key+'"></i>'+c.city;
  t.onclick=()=>show(i);$('.cities').append(t);
 });
+const allCities=document.createElement('button');
+allCities.dataset.city='all';
+allCities.innerHTML='<svg width="21" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>4 şehir';
+allCities.onclick=()=>show(0,-2);
+$('.cities').append(allCities);
 $('.fit-map').onclick=fit;
 function expand(){document.body.classList.toggle('full');map.invalidateSize()}
 $('.expand').onclick=$('.close-map').onclick=expand;

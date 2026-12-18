@@ -17,7 +17,7 @@ const dateIndex=()=>Math.floor((Date.now()-Date.parse('2027-01-22T00:00:00+01:00
 const current=()=>dateIndex()===2&&Date.now()<departures[1]?1:Math.min(8,Math.max(0,dateIndex()));
 let day=current(),view=0,autoDay=true,watch=null,dot,accuracy,lastPos;
 const home=$('#dashboard'),explore=$('#explore');
-const key=(c,p)=>'visited-2027-'+c.key+'-'+p.id;
+const key=(c,p)=>'visited-2027-'+(owner.get(p)||c).key+'-'+p.id;
 const done=new Set();
 try{for(const c of cities)for(const p of c.points)if(localStorage.getItem(key(c,p)))done.add(key(c,p))}catch{}
 function toggle(c,p){
@@ -30,7 +30,7 @@ function refreshPins(){
  for(const [p,m] of markers){
   const v=done.has(key(city,p));
   m.getElement()?.classList.toggle('visited',v);
-  $('.list [data-point="'+p.id+'"]')?.classList.toggle('visited',v);
+  $('.list [data-point="'+pointKey(p)+'"]')?.classList.toggle('visited',v);
  }
  let btn=$('#mark');
  if(!btn){btn=document.createElement('button');btn.id='mark';btn.className='btn';$('.selection').append(btn)}
@@ -147,13 +147,13 @@ function cityNow(){
  }
  return plan[day][0];
 }
-function navigate(v,i=cityNow(),p){
+function navigate(v,i=cityNow(),p,all=false){
  view=v;
  if(v!==1&&watch!==null){navigator.geolocation.clearWatch(watch);watch=null;$('.locate').textContent='Konumum';dot?.remove();accuracy?.remove();lastPos=null}
  for(const [j,b] of Array.from($('#dock').children).entries())b.setAttribute('aria-pressed',String(j===v));
  home.hidden=v===1;explore.hidden=v!==1;
  if(!v)today();
- if(v===1){map.invalidateSize();show(i,p?.day??day);if(p)choose(p,true)}
+ if(v===1){map.invalidateSize();show(i,all?-1:(p?.day??day));if(p)choose(p,true)}
  if(v===2){
   home.innerHTML='<div id="next"></div><h3>Biletler · Ocak 2027</h3><p>Her saat ilgili şehrin yerel saatidir. Peronu biletinizden doğrulayın.</p><div class="grid">'+trips.map((_,j)=>ticket(j)).join('')+'</div>';
   countdown();
@@ -190,7 +190,7 @@ const symbols=['M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5','M3 6l6-3 6 3 6
 ['Bugün','Harita','Ulaşım','Konaklama'].forEach((name,i)=>{
  const b=document.createElement('button');
  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+symbols[i]+'"/></svg>'+name;
- b.onclick=()=>{if(i===0){day=current();autoDay=true}navigate(i)};
+ b.onclick=()=>{if(i===0){day=current();autoDay=true}navigate(i,cityNow(),null,i===1)};
  $('#dock').append(b);
 });
 let lastDeparture=nextTrip();
