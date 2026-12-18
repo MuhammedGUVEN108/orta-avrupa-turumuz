@@ -40,6 +40,11 @@ function itinerary(i){
 function fit(){map.fitBounds(bounds,{padding:[32,32],animate:false})}
 function choose(p,focus){
  point=p;
+ refreshPins();
+ let hours=$('#hours');
+ if(!hours){hours=document.createElement('a');hours.id='hours';hours.target='_blank';hours.rel='noopener';hours.className='btn';hours.textContent='Saatleri kontrol et ↗';$('.selection').append(hours)}
+ hours.hidden=p.kind!=='g';
+ hours.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+city.city);
  for(const [item,m] of markers){
   m.getElement()?.classList.toggle('active',item===p);
   m.setZIndexOffset(item===p?1000:item.kind==='g'?0:500);
@@ -59,9 +64,11 @@ function choose(p,focus){
 }
 function show(i){
  city=cities[i];
+ $("#geo").textContent="";
  if(fallback)fallback.remove();
  const origin=map.project([...city.center].reverse(),city.z).subtract(L.point(city.screen).divideBy(2));
  fallback=L.imageOverlay(city.image,[map.unproject(origin,city.z),map.unproject(origin.add(city.size),city.z)],{pane:'tilePane',zIndex:0});
+
  layer.clearLayers();markers.clear();
  for(const t of $('.cities').children)t.setAttribute('aria-pressed',String(t.dataset.city===city.key));
  itinerary(i);
@@ -71,6 +78,7 @@ function show(i){
  $('.stops-details summary').textContent='Durak listesi · '+city.points.length+' nokta';
  for(const [color,weight] of [['white',8],['#2350d8',4]])L.geoJSON(city.route,{style:{color,weight},interactive:false}).addTo(layer);
  bounds=L.latLngBounds(city.points.map(coords));fit();
+ if(!navigator.onLine)fallback.addTo(map);
  for(const p of city.points){
   const icon=L.divIcon({className:'pin '+p.kind,html:p.label,iconSize:[30,30]});
   const marker=L.marker(coords(p),{icon,title:p.name}).bindTooltip(p.name,{direction:'top',offset:[0,-16]}).addTo(layer);
@@ -78,7 +86,7 @@ function show(i){
   const row=document.createElement('button');row.className='btn';row.dataset.point=p.id;row.dataset.kind=p.kind;
   row.innerHTML='<b>'+p.label+'</b>';row.append(p.name);row.onclick=()=>choose(p,true);$('.list').append(row);
  }
- $('.list').scrollTop=0;choose(city.points[0],false);
+ $('.list').scrollTop=0;choose(city.points[0],false);nearby();
 }
 const mobile=matchMedia('(max-width:900px)');
 function adjust(){ $('.stops-details').open=!mobile.matches }
@@ -94,6 +102,3 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.class
 for(const [selector,step] of [['.prev',-1],['.next',1]])$(selector).onclick=()=>{
  const list=city.points;choose(list[(list.indexOf(point)+step+list.length)%list.length],true);
 };
-let initial=0;
-try{initial=Math.max(0,cities.findIndex(c=>c.key===localStorage.getItem('tour-city')))}catch{}
-show(initial);
