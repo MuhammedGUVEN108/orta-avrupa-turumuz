@@ -201,5 +201,49 @@ function tick(){
 setInterval(tick,10000);document.addEventListener('visibilitychange',tick);
 navigate(0);
 if('serviceWorker' in navigator){
- navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#cacheState').textContent='Plan ve şehir haritaları çevrimdışına hazır. Yol tarifleri için internet gerekir.'}).catch(()=>{$('#cacheState').textContent='Çevrimdışı kayıt tamamlanamadı.'});
+ const worker=navigator.serviceWorker, state=$('#cacheState');
+ const check=document.createElement('button');
+ check.className='btn';check.textContent='Güncellemeleri denetle';
+ state.after(check);
+ let registration,updating=false,controlled=!!worker.controller,lastCheck=0;
+ const ready=()=>{state.textContent='Sürüm 6 · Plan ve şehir haritaları çevrimdışına hazır.'};
+ worker.addEventListener('controllerchange',()=>{
+  if(controlled&&!updating){
+   updating=true;
+   state.textContent='Yeni sürüm açılıyor…';
+   location.reload();
+  }
+  controlled=true;
+ });
+ async function checkVersion(manual=false){
+  if(!navigator.onLine){state.textContent='Çevrimdışı · Kayıtlı sürüm kullanılıyor.';return}
+  if(!registration||updating||(!manual&&Date.now()-lastCheck<60000))return;
+  lastCheck=Date.now();check.disabled=true;
+  if(manual)state.textContent='Güncellemeler kontrol ediliyor…';
+  try{
+   await registration.update();
+   if(manual&&!registration.installing&&!registration.waiting){
+    const res=await fetch('./sw.js?check='+Date.now(),{cache:'no-store'});
+    if(!res.ok)throw Error();
+    location.reload();
+   }
+  }catch{state.textContent='Güncelleme kontrol edilemedi. Kayıtlı sürüm korunuyor.'}
+  finally{check.disabled=false}
+ }
+ check.onclick=()=>checkVersion(true);
+ check.disabled=true;
+ worker.register('./sw.js',{updateViaCache:'none'}).then(()=>worker.ready).then(reg=>{
+  registration=reg;check.disabled=false;ready();
+  reg.addEventListener('updatefound',()=>{
+   const next=reg.installing;
+   if(next)next.addEventListener('statechange',()=>{
+    if(next.state==='redundant')state.textContent='Güncelleme tamamlanamadı. Kayıtlı sürüm korunuyor.';
+   });
+  });
+  addEventListener('online',()=>{lastCheck=0;checkVersion()});
+  addEventListener('pageshow',()=>checkVersion());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
+  setInterval(()=>{if(!document.hidden)checkVersion()},15*60*1000);
+  checkVersion();
+ }).catch(()=>{state.textContent='Çevrimdışı kayıt tamamlanamadı.'});
 }
