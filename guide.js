@@ -125,7 +125,7 @@ function today(){
  const [i,memo]=plan[day],c=cities[i],list=stops(day),n=list.filter(p=>done.has(key(c,p))).length;
  const hostIndex=day===4?(dateIndex()===4&&Date.now()<departures[2]?1:3):i;
  const options=plan.map(([j],d)=>'<option value="'+d+'" '+(day===d?'selected':'')+'>'+(22+d)+' Ocak '+['Cum','Cmt','Paz','Pzt','Sal','Çar','Per','Cum','Cmt'][d]+' · '+(d===4?'Bratislava':cities[j].city)+'</option>').join('');
- const extra=day===4?[2,3]:[0,1,2,2,3,4,4,4,4].slice(day,day+1);
+ const extra=(day===4?[2,3]:[0,1,2,2,3,4,4,4,4].slice(day,day+1)).filter(j=>j!==nextTrip());
  home.innerHTML='<div class="planner"><aside><div id="next"></div><div class="tools"><button id="mapToday">Haritayı aç</button>'+link(day===4?cities[hostIndex].city+' hosteli':'Hostele git',nights[hostIndex][1]+', '+cities[hostIndex].city)+'</div></aside><section class="agenda"><div class="days"><button aria-label="Önceki gün" '+(!day?'disabled':'')+'>‹</button><select aria-label="Gezi günü">'+options+'</select><button aria-label="Sonraki gün" '+(day===8?'disabled':'')+'>›</button></div><div class="memo">'+memo+'</div><div class="tools">'+extra.map(j=>link(trips[j][0]+' '+trips[j][1]+' · '+(j===0||j===4?'Havalimanı':'Terminal'),destinations[j])).join('')+'</div><div class="distance">'+routeSummary(day)+'</div><div class="between"><h3>Önerilen duraklar</h3><strong>'+n+' / '+list.length+'</strong></div><progress max="'+(list.length||1)+'" value="'+n+'"></progress><div id="tasks"></div><div id="missed"></div><small>İşaretler bu cihazda saklanır. Yerel saatler normal ziyaret düzenini gösterir. Özel kapanışları ve seferleri o gün teyit edin.</small></section></div>';
  countdown();
  $('#mapToday').onclick=()=>navigate(1,i);
@@ -148,7 +148,7 @@ function cityNow(){
  return plan[day][0];
 }
 function navigate(v,i=cityNow(),p,all=false){
- view=v;
+ window.dispatchEvent(new Event('tripview'));view=v;
  if(v!==1&&watch!==null){navigator.geolocation.clearWatch(watch);watch=null;$('.locate').textContent='Konumum';dot?.remove();accuracy?.remove();lastPos=null}
  for(const [j,b] of Array.from($('#dock').children).entries())b.setAttribute('aria-pressed',String(j===v));
  home.hidden=v===1;explore.hidden=v!==1;
@@ -183,7 +183,7 @@ $('.locate').onclick=()=>{
   accuracy=L.circle(ll,{radius:c.accuracy,interactive:false}).addTo(map);
   dot=L.circleMarker(ll,{color:'white',fillColor:'#067ce8',fillOpacity:1,radius:9}).addTo(map);
   if(!lastPos)map.setView(ll,16);
-  lastPos=ll;$('.locate').textContent='Beni göster';nearby();
+  lastPos=ll;map.fire('locationrefresh');$('.locate').textContent='Beni göster';nearby();
  },e=>{navigator.geolocation.clearWatch(watch);watch=null;$('.locate').textContent=e.code===1?'Konum izni gerekli':'Tekrar dene'}, {enableHighAccuracy:true,timeout:15000,maximumAge:10000});
 };
 const symbols=['M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5','M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15','M4 16V6q0-3 8-3t8 3v10q0 2-2 2H6q-2 0-2-2ZM4 11h16M7 14h1m8 0h1M7 18v3m10-3v3',path.Konaklama];

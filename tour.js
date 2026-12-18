@@ -86,6 +86,7 @@ const routes=JSON.parse($('#routes').textContent);
 const km=m=>(m/1000).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:2})+' km';
 let mapDay=0,stationMode='hostel',useTransit=true;
 function show(i,d=-1){
+ window.dispatchEvent(new Event('tripview'));
  const base=cities[i],days=plan.flatMap(([j],k)=>i===j?[k]:[]);
  mapDay=d<0?d:days.includes(d)?d:(i===1&&day===4?3:days[0]);
  const overview=mapDay===-2,all=mapDay<0;

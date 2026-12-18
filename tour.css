@@ -141,3 +141,75 @@ html{scroll-padding-bottom:95px}
 .cities button{font-size:clamp(10px,3vw,13px);min-width:0}
 #routeDays button{font-size:13px;padding:6px 4px}
 }
+/* Seyahat araçları */
+body{background:#f4f6fa;font-family:"Segoe UI",system-ui,sans-serif}
+#shortcuts{display:flex;gap:10px;max-width:1100px;margin:auto;width:100%}
+#shortcuts button,#money button,#wcSwitch,#wcList button{border:1px solid #dae2ef;background:white;border-radius:13px;color:#173968;min-height:45px;font-weight:600;padding:9px 13px}
+#shortcuts button{display:flex;gap:9px;align-items:center;justify-content:center;flex:1;font-size:15px}
+#shortcuts svg{stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;width:21px;height:21px}
+#shortcuts button:hover,#money button:hover,#wcList button:hover{background:#e7efff}
+#shortcuts #bath{color:#006357}
+#money{width:min(430px,94vw);border:0;border-radius:24px;padding:22px;color:#152745;box-shadow:0 22px 80px #13244a33}
+#money::backdrop{background:#091b3b80;backdrop-filter:blur(4px)}
+#money h3{font-size:24px;letter-spacing:-.045em}
+#money label,#money small,#rateDate{display:block;font-size:13px;color:#52627c;margin:12px 0 7px}
+#money form button{font-size:25px;line-height:1}
+.cash{display:flex;border:2px solid #2455de;gap:5px;background:#f5f8ff;border-radius:16px;padding:14px 10px}
+.cash input,.cash select{border:0;color:#153369;background:transparent;font-weight:650}
+.cash input{width:100%;min-width:0;font-size:30px;font-variant-numeric:tabular-nums}
+.cash select{font-size:18px}
+#values{display:grid;gap:7px;margin:14px 0}
+#values button{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;text-align:left;min-height:62px;border:0;background:#f1f5fb;font-size:14px;font-weight:500}
+#values strong{font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#values button:first-child{background:#e1f5ef;color:#006052}
+#money a,#renew{font-size:14px}
+#money button:disabled{opacity:.6}
+#wcSwitch{position:absolute;right:12px;bottom:27px;z-index:3;font-weight:750;box-shadow:0 2px 9px #09254930}
+#wcSwitch[aria-pressed=true],#shortcuts #bath[aria-pressed=true]{background:#00665d;color:white}
+#facilities{background:#e2f5f0;padding:14px;border-radius:14px;margin-top:10px;color:#104d4a}
+#facilities label{display:flex;align-items:center;gap:4px;font-size:14px;min-height:38px}
+#free{width:20px;height:20px;accent-color:#00665d}
+#wcList{display:grid;gap:5px;margin:6px 0}
+#wcList button{text-align:left;color:#075749;font-size:14px}
+#facilities small{display:block;font-size:12px}
+.wcPin{font:bold 11px/22px system-ui;background:#473691;color:white;text-align:center;border:2px solid white;box-shadow:0 2px 6px #091b3b55;border-radius:8px}
+.wcPin.noFee{background:#00665d}
+.leaflet-popup-content{font:14px/1.5 system-ui;overflow-wrap:anywhere}
+.leaflet-popup-content .quick{margin-top:6px}
+#next{background:#12357d;position:relative;padding:18px 20px;border-radius:20px}
+#next .between{font-size:14px;color:#e3eeff}
+#next h3{font-size:26px;letter-spacing:-.045em}
+#next .quick{border-top:1px dashed #ffffff60;background:transparent;color:white;border-radius:0;margin-top:14px;justify-content:start;padding:10px 0 0;min-height:38px}
+#next.soon{background:#963915}
+#next.soon .between{color:#fff1dc}
+#left{color:white}
+#dock{box-shadow:0 -5px 22px #13284b08}
+#dock [aria-pressed=true]{background:transparent;color:#154bd8}
+#dock [aria-pressed=true] svg{background:#e3ecff;width:52px;height:26px;border-radius:14px;padding:2px}
+#dock button{align-content:center}
+#dashboard .days button{border-radius:50%;width:42px;min-height:42px}
+#dashboard .tools button,.tools .quick{background:#e2ebff;color:#143da9}
+.memo{border:0;border-radius:10px;background:#fff2d8;color:#674211}
+.agenda{border-radius:20px}
+.distance{background:#edf3fc}
+.stop label span{font-weight:600}
+.stop .visit{font-weight:400}
+@media(max-width:800px){
+ #europe-tour-map{gap:10px}
+ #shortcuts{gap:8px}
+ #next{padding:14px 16px}
+ #next h3{font-size:23px}
+ #next .quick{margin-top:10px}
+ .agenda{padding:12px}
+ #money{padding:16px}
+ .atlas{scroll-margin-top:8px}
+ #dock button{font-size:12px}
+}
+@media(max-width:360px){#next .between{font-size:12px}#shortcuts button{padding:8px}#facilities .between{flex-wrap:wrap}}
+#map.wcMode .pin.g,#map.wcMode .leaflet-overlay-pane path.leaflet-interactive{visibility:hidden}
+#map.wcMode .leaflet-overlay-pane path[stroke="#2350d8"]{opacity:.25}
+#money .cash input:focus{outline:none}
+.cash:focus-within{box-shadow:0 0 0 3px #2350d81f}
+#dashboard .tools:empty{display:none}
+#map .leaflet-popup-content{max-height:155px;overflow:auto}
+@media(max-width:800px){.distance .tools{margin:6px 0}.distance{padding:10px}.agenda .memo{margin:7px 0}.agenda{padding:10px 12px}}

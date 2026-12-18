@@ -1,7 +1,7 @@
-const version='orta-avrupa-2027-v4';
+const version='orta-avrupa-2027-v5';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const c=await caches.open(version);
- await c.addAll(['index.html','tour.css','tour.js','guide.js','leaflet.js','leaflet.css'].map(f=>new Request(f,{cache:'reload'})));
+ await c.addAll(['index.html','tour.css','tour.js','guide.js','extras.js','wc.json','leaflet.js','leaflet.css'].map(f=>new Request(f,{cache:'reload'})));
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
