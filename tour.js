@@ -44,7 +44,8 @@ function choose(p,focus){
  let hours=$('#hours');
  if(!hours){hours=document.createElement('a');hours.id='hours';hours.target='_blank';hours.rel='noopener';hours.className='btn';hours.textContent='Saatleri kontrol et ↗';$('.selection').append(hours)}
  hours.hidden=p.kind!=='g';
- hours.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+city.city);
+ if(p.visit)$('.selected-note').textContent=p.visit;
+ hours.href=p.source||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+city.city);
  for(const [item,m] of markers){
   m.getElement()?.classList.toggle('active',item===p);
   m.setZIndexOffset(item===p?1000:item.kind==='g'?0:500);
@@ -64,7 +65,7 @@ function choose(p,focus){
 }
 const routes=JSON.parse($('#routes').textContent);
 const km=m=>(m/1000).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:2})+' km';
-let mapDay=0,stationMode='hostel';
+let mapDay=0,stationMode='hostel',useTransit=true;
 function show(i,d=day){
  const base=cities[i],days=plan.flatMap(([j],k)=>i===j?[k]:[]);
  mapDay=days.includes(d)?d:(i===1&&day===4?3:days[0]);
@@ -75,10 +76,16 @@ function show(i,d=day){
   const b=document.createElement('button');b.textContent=(22+n)+' Ocak';b.setAttribute('aria-pressed',n===mapDay);
   b.onclick=()=>show(i,n);$('#routeDays').append(b);
  }
- const direct=mapDay===1&&stationMode==='direct',bag=mapDay===1&&stationMode==='bag';
- const extra=direct?r.station[0]:bag?r.station[1]:null;
- const total=r?r.meters+(extra?.meters||0)-(direct?r.legs.at(-1):0):0;
- $('#routeInfo').innerHTML=extra?'<strong>'+(direct?'Hostel → gezi → terminal':'Hostel → gezi → hostel → terminal')+' · '+km(total)+'</strong><div>Terminale son yürüyüş '+km(extra.meters)+'. Peronu biletle doğrulayın.</div>':routeSummary(mapDay);
+ const mixed=!!r&&mapDay!==4&&useTransit;
+ const {line,extra,meters:total}=walkPlan(mapDay,mixed,stationMode);
+ $('#routeInfo').innerHTML=routeSummary(mapDay,mixed,stationMode);
+ if(r&&mapDay!==4){
+  const toggle=document.createElement('button');
+  toggle.className='btn';
+  toggle.textContent=mixed?'Tam yürüyüşü göster':'Toplu taşımayla kısalt';
+  toggle.onclick=()=>{useTransit=!useTransit;show(i,mapDay)};
+  $('#routeInfo').append(toggle);
+ }
  if(mapDay===1){
   const pick=document.createElement('select');pick.setAttribute('aria-label','Prag dönüş seçimi');
   for(const [value,name] of [['hostel','Hostele dön'],['direct','Doğrudan terminale git'],['bag','Hostelden bagajı al → Terminal']]){
@@ -99,7 +106,7 @@ function show(i,d=day){
  $('.trip-note').textContent=city.note;
  $('.list').replaceChildren();
  $('.stops-details summary').textContent='Durak listesi · '+city.points.length+' nokta';
- const line=direct?{type:'LineString',coordinates:r.line.coordinates.slice(0,r.end+1)}:r?.line;
+
  bounds=L.latLngBounds(city.points.map(coords));
  for(const geo of [line,extra?.line].filter(Boolean)){
   for(const [color,weight] of [['white',8],['#2350d8',4]]){

@@ -2,9 +2,9 @@
 const plan=[
  [0,'Prag’a varış · PRG Terminal 1. Hostele giriş.'],
  [0,'Çıkışta bagajı teyit edin. St. Vitus kışın cumartesi 09.00–16.00. Sabah kaleden başlayın. Otobüs bu gece 02.20’de, tarih 24 Ocak.'],
- [1,'02.20 Prag kalkışı, 06.20 Viyana varışı. Erken giriş teyit edilmeli.'],
- [1,'Yarın 08.50’de Hauptbahnhof’tan hareket. Varış terminali Erdberg’e gitmeyin.'],
- [2,'Viyana’da çıkış. 08.50 otobüsüyle Nivy’ye gidin. 20.10’da aynı terminalden Budapeşte’ye hareket. Budapeşte’ye 22.45 varışı için geç girişi teyit edin.'],
+ [1,'02.20 Prag kalkışı, 06.20 Viyana varışı. Erken giriş teyit edilmeli. Parlamento pazar kapalı, ziyaret yarın.'],
+ [1,'Parlamento 13.00’te kapanıyor. Yarın 08.50’de Hauptbahnhof’tan hareket. Varış terminali Erdberg’e gitmeyin.'],
+ [2,'Viyana’da çıkış. 08.50 otobüsüyle Nivy’ye gidin. Kale müzesi ve Michael Kulesi salı kapalı. 20.10’da aynı terminalden Budapeşte’ye hareket. Budapeşte’ye 22.45 varışı için geç girişi teyit edin.'],
  [3,'Dohány Sinagogu ile başlayın. Citadella ve kale bölgesinde yokuş var.'],
  [3,'Vajdahunyad Kalesi ve Kahramanlar Meydanı.'],
  [3,'Margaret Adası ile başlayın. Yarın sabah uçuş var. Terminal 2’ye ulaşımı ve erken çıkışı planlayın.'],
@@ -61,19 +61,62 @@ function countdown(){
  box.classList.toggle('soon',minutes<=180);
 }
 function stops(d){return (routes[d]?.order||[]).map(n=>cities[plan[d][0]].points[n-1])}
-function routeSummary(d){
- const r=routes[d];if(!r)return 'Havalimanı transferi · Gezi rotası yok.';
- const walk=r.legs.slice(1,-1).reduce((a,b)=>a+b,0);
- const start=d===4?'Nivy terminali':'Hostel';
- return '<strong>'+start+' çıkış ve dönüş · '+km(r.meters)+'</strong>'+
- (d===4?'': '<div>İlk durağa '+km(r.legs[0])+' · Duraklar arası '+km(walk)+' · Dönüş '+km(r.legs.at(-1))+'</div>')+
- (d===1?'<div>Ulusal Müze → terminal yaklaşık 720 m. Bagaj için hostele uğrayacaksanız haritada dönüşü seçin.</div>':'')+
- (d!==4&&r.legs[0]>=1500?link('İlk durağa toplu taşıma',coords(stops(d)[0]).join(',')):'');
+const transfers=[
+ ['PRG T1’den 59 ile Nádraží Veleslavín’e, ardından A metrosuna geçebilirsiniz. Hostele devam bağlantısını kontrol edin.','https://www.prg.aero/mhd-autobusem-na-letiste'],
+ ['Kaleye son bağlantı için 22 numaralı tramvaydan Pražský hrad’da inin. Hostelden aktarmayı aşağıdan kontrol edin.','https://www.hrad.cz/en/prague-castle-for-visitors/how-to-get-to-castle'],
+ ['VIB Erdberg’den U3 ile Stephansplatz’a, oradan U1 ile Hauptbahnhof’a geçin. Önce bagajı bırakmayı deneyin.','https://www.wien.info/en/travel-info/transport/subway-360332'],
+ ['Parlamentoya sabah gidin. Stephansdom’dan dönüşte Stephansplatz → Hauptbahnhof için U1’i kontrol edin.','https://www.wien.info/en/travel-info/transport/subway-360332'],
+ ['Nivy’den başlayıp aynı terminale dönün. Mavi Kilise’den sonra 20.10 otobüsü için terminalde pay bırakın.','https://imhd.sk/ba/journey-planner'],
+ ['Sinagogdan Citadella’ya çıkış yokuşlu. Gerekirse bu bölümde ulaşım seçeneklerini karşılaştırın.','https://go.bkk.hu/'],
+ ['Oktogon ile Hősök tere arasında M1’i kontrol edin. İki gezi durağı birbirine yakın.','https://go.bkk.hu/'],
+ ['Margaret Adası’na gidişi kontrol edin. Son durak Oktogon’dan hostel çok yakın.','https://go.bkk.hu/'],
+ ['Deák Ferenc tér’den 100E ile Terminal 2’ye gidilebilir. Özel bilet ve erken sefer saatlerini kontrol edin.','https://bkk.hu/en/travel-information/airport-express/']
+];
+function sourceLink(url,title){
+ return '<a class="ref" href="'+url+'" target="_blank" rel="noopener">'+title+' ↗</a>';
+}
+function transitLink(title,from,to){
+ return link(title,coords(to).join(',')).replace('api=1','api=1&origin='+encodeURIComponent(coords(from).join(',')));
+}
+function routeSummary(d,mixed=d!==4,mode='hostel'){
+ const r=routes[d], [tip,url]=transfers[d];
+ const info='<div class="tip">'+tip+' '+sourceLink(url,'Kaynak')+'</div>';
+ if(!r)return info+link('BUD Terminal 2’ye git',destinations[4]);
+ const list=stops(d),h=hostel(plan[d][0]),first=list[0],last=list.at(-1);
+ const direct=d===1&&mode==='direct',bag=d===1&&mode==='bag';
+ const {meters}=walkPlan(d,mixed,mode);
+ const buttons=[];
+ if(mixed&&h){
+  buttons.push(transitLink('İlk durağa git',h,first));
+  if(!direct&&r.legs.at(-1)>1500)buttons.push(transitLink('Hostele dön',last,h));
+  if(bag)buttons.push(link('Terminale git',destinations[1]));
+ }
+ if(d===5)buttons.push(transitLink('Citadella’ya çık',first,list[1]));
+ const title=mixed?'Duraklar arası yürüyüş'+(direct?' + terminal':d===7?' + hostele dönüş':''):d===4?'Nivy’den gidiş ve dönüş':'Tam yürüyüş';
+ return '<strong>'+title+' · '+km(meters)+'</strong>'+
+ (mixed?'<div>Aktarma yürüyüşleri hariç. Tamamı yürüyerek '+km(walkPlan(d,false,mode).meters)+'.</div>':'')+
+ (d===1?'<div>Ulusal Müze → terminal 720 m. Bagajınız hosteldeyse önce geri dönün.</div>':'')+
+ '<div class="tools">'+buttons.join('')+'</div><details><summary>Ulaşım notu ve kaynak</summary>'+info+'</details>';
+}
+function walkPlan(d,mixed,mode){
+ const r=routes[d];
+ if(!r)return {meters:0};
+ const direct=d===1&&mode==='direct',bag=d===1&&mode==='bag';
+ const skipBack=direct||(mixed&&r.legs.at(-1)>1500);
+ const extra=direct?r.station[0]:bag&&!mixed?r.station[1]:null;
+ return {meters:r.meters-(mixed?r.legs[0]:0)-(skipBack?r.legs.at(-1):0)+(extra?.meters||0),
+  line:{type:'LineString',coordinates:r.line.coordinates.slice(mixed?r.first:0,skipBack?r.last+1:undefined)},extra};
 }
 function row(c,p){
  const r=document.createElement('div'),v=done.has(key(c,p));
  r.className='stop'+(v?' visited':'');
  r.innerHTML='<label><input type="checkbox" '+(v?'checked':'')+'><span>'+p.name+'</span></label><button aria-label="'+p.name+' haritada göster">Harita</button>';
+ const note=document.createElement('small');
+ note.className='visit';
+ note.textContent=p.visit||'Açık alan / dışarıdan ziyaret';
+ if(p.visit?.includes('kapalı')||p.visit?.includes('teyitsiz'))note.classList.add('warning');
+ r.querySelector('span').append(note);
+ if(p.source)r.querySelector('button').insertAdjacentHTML('afterend',sourceLink(p.source,'Saatler'));
  r.querySelector('input').onchange=()=>toggle(c,p);
  r.querySelector('button').onclick=()=>navigate(1,cities.indexOf(c),p);
  return r;
@@ -83,7 +126,7 @@ function today(){
  const hostIndex=day===4?(dateIndex()===4&&Date.now()<departures[2]?1:3):i;
  const options=plan.map(([j],d)=>'<option value="'+d+'" '+(day===d?'selected':'')+'>'+(22+d)+' Ocak '+['Cum','Cmt','Paz','Pzt','Sal','Çar','Per','Cum','Cmt'][d]+' · '+(d===4?'Bratislava':cities[j].city)+'</option>').join('');
  const extra=day===4?[2,3]:[0,1,2,2,3,4,4,4,4].slice(day,day+1);
- home.innerHTML='<div class="planner"><aside><div id="next"></div><div class="tools"><button id="mapToday">Haritayı aç</button>'+link(day===4?cities[hostIndex].city+' hosteli':'Hostele git',nights[hostIndex][1]+', '+cities[hostIndex].city)+'</div></aside><section class="agenda"><div class="days"><button aria-label="Önceki gün" '+(!day?'disabled':'')+'>‹</button><select aria-label="Gezi günü">'+options+'</select><button aria-label="Sonraki gün" '+(day===8?'disabled':'')+'>›</button></div><div class="memo">'+memo+'</div><div class="tools">'+extra.map(j=>link(trips[j][0]+' '+trips[j][1]+' · '+(j===0||j===4?'Havalimanı':'Terminal'),destinations[j])).join('')+'</div><div class="distance">'+routeSummary(day)+'</div><div class="between"><h3>Önerilen duraklar</h3><strong>'+n+' / '+list.length+'</strong></div><progress max="'+(list.length||1)+'" value="'+n+'"></progress><div id="tasks"></div><div id="missed"></div><small>İşaretler bu cihazda saklanır. Açılış saatlerini haritadaki bağlantıdan kontrol edin.</small></section></div>';
+ home.innerHTML='<div class="planner"><aside><div id="next"></div><div class="tools"><button id="mapToday">Haritayı aç</button>'+link(day===4?cities[hostIndex].city+' hosteli':'Hostele git',nights[hostIndex][1]+', '+cities[hostIndex].city)+'</div></aside><section class="agenda"><div class="days"><button aria-label="Önceki gün" '+(!day?'disabled':'')+'>‹</button><select aria-label="Gezi günü">'+options+'</select><button aria-label="Sonraki gün" '+(day===8?'disabled':'')+'>›</button></div><div class="memo">'+memo+'</div><div class="tools">'+extra.map(j=>link(trips[j][0]+' '+trips[j][1]+' · '+(j===0||j===4?'Havalimanı':'Terminal'),destinations[j])).join('')+'</div><div class="distance">'+routeSummary(day)+'</div><div class="between"><h3>Önerilen duraklar</h3><strong>'+n+' / '+list.length+'</strong></div><progress max="'+(list.length||1)+'" value="'+n+'"></progress><div id="tasks"></div><div id="missed"></div><small>İşaretler bu cihazda saklanır. Yerel saatler normal ziyaret düzenini gösterir. Özel kapanışları ve seferleri o gün teyit edin.</small></section></div>';
  countdown();
  $('#mapToday').onclick=()=>navigate(1,i);
  const change=d=>{autoDay=false;day=d;today()};
