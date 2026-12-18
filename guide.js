@@ -1,14 +1,14 @@
 'use strict';
 const plan=[
- [0,1,6,'Prag’a varış · PRG Terminal 1. Hostele giriş.'],
- [0,7,16,'Hostelden çıkış. Bagajı teyit edin. Otobüs bu gece 02.20’de, tarih 24 Ocak.'],
- [1,1,5,'02.20 Prag kalkışı, 06.20 Viyana varışı. Erken giriş teyit edilmeli.'],
- [1,6,8,'Yarın 08.50’de Hauptbahnhof’tan hareket. Varış terminali Erdberg’e gitmeyin.'],
- [2,1,8,'Viyana’da çıkış. 08.50 otobüsüyle Nivy’ye gidin. 20.10’da aynı terminalden Budapeşte’ye hareket. Budapeşte’ye 22.45 varışı için geç girişi teyit edin.'],
- [3,1,4,'Avenue Hostel · Oktogon’dan hareket.'],
- [3,5,7,'Margaret Adası için dönüş süresini hesaba katın.'],
- [3,8,12,'Yarın sabah uçuş var. Terminal 2’ye ulaşımı ve erken çıkışı planlayın.'],
- [3,0,0,'Hostelden çıkış. BUD Terminal 2 · 10.20 İstanbul uçuşu.']
+ [0,'Prag’a varış · PRG Terminal 1. Hostele giriş.'],
+ [0,'Çıkışta bagajı teyit edin. St. Vitus kışın cumartesi 09.00–16.00. Sabah kaleden başlayın. Otobüs bu gece 02.20’de, tarih 24 Ocak.'],
+ [1,'02.20 Prag kalkışı, 06.20 Viyana varışı. Erken giriş teyit edilmeli.'],
+ [1,'Yarın 08.50’de Hauptbahnhof’tan hareket. Varış terminali Erdberg’e gitmeyin.'],
+ [2,'Viyana’da çıkış. 08.50 otobüsüyle Nivy’ye gidin. 20.10’da aynı terminalden Budapeşte’ye hareket. Budapeşte’ye 22.45 varışı için geç girişi teyit edin.'],
+ [3,'Dohány Sinagogu ile başlayın. Citadella ve kale bölgesinde yokuş var.'],
+ [3,'Vajdahunyad Kalesi ve Kahramanlar Meydanı.'],
+ [3,'Margaret Adası ile başlayın. Yarın sabah uçuş var. Terminal 2’ye ulaşımı ve erken çıkışı planlayın.'],
+ [3,'Hostelden çıkış. BUD Terminal 2 · 10.20 İstanbul uçuşu.']
 ];
 const departures=trips.map(([d,t],i)=>Date.parse('2027-01-'+d.slice(0,2)+'T'+t.replace('.',':')+':00'+(i?'+01:00':'+03:00')));
 const labels=['İstanbul → Prag','Prag → Viyana','Viyana → Bratislava','Bratislava → Budapeşte','Budapeşte → İstanbul'];
@@ -60,7 +60,16 @@ function countdown(){
  $('#left').textContent=left;
  box.classList.toggle('soon',minutes<=180);
 }
-function stops(d){const [i,a,b]=plan[d];return cities[i].points.slice(Math.max(0,a-1),b)}
+function stops(d){return (routes[d]?.order||[]).map(n=>cities[plan[d][0]].points[n-1])}
+function routeSummary(d){
+ const r=routes[d];if(!r)return 'Havalimanı transferi · Gezi rotası yok.';
+ const walk=r.legs.slice(1,-1).reduce((a,b)=>a+b,0);
+ const start=d===4?'Nivy terminali':'Hostel';
+ return '<strong>'+start+' çıkış ve dönüş · '+km(r.meters)+'</strong>'+
+ (d===4?'': '<div>İlk durağa '+km(r.legs[0])+' · Duraklar arası '+km(walk)+' · Dönüş '+km(r.legs.at(-1))+'</div>')+
+ (d===1?'<div>Ulusal Müze → terminal yaklaşık 720 m. Bagaj için hostele uğrayacaksanız haritada dönüşü seçin.</div>':'')+
+ (d!==4&&r.legs[0]>=1500?link('İlk durağa toplu taşıma',coords(stops(d)[0]).join(',')):'');
+}
 function row(c,p){
  const r=document.createElement('div'),v=done.has(key(c,p));
  r.className='stop'+(v?' visited':'');
@@ -70,13 +79,13 @@ function row(c,p){
  return r;
 }
 function today(){
- const [i,,,memo]=plan[day],c=cities[i],list=stops(day),n=list.filter(p=>done.has(key(c,p))).length;
+ const [i,memo]=plan[day],c=cities[i],list=stops(day),n=list.filter(p=>done.has(key(c,p))).length;
  const hostIndex=day===4?(dateIndex()===4&&Date.now()<departures[2]?1:3):i;
  const options=plan.map(([j],d)=>'<option value="'+d+'" '+(day===d?'selected':'')+'>'+(22+d)+' Ocak '+['Cum','Cmt','Paz','Pzt','Sal','Çar','Per','Cum','Cmt'][d]+' · '+(d===4?'Bratislava':cities[j].city)+'</option>').join('');
  const extra=day===4?[2,3]:[0,1,2,2,3,4,4,4,4].slice(day,day+1);
- home.innerHTML='<div class="planner"><aside><div id="next"></div><div class="tools"><button id="mapToday">Haritayı aç</button>'+link(day===4?cities[hostIndex].city+' hosteli':'Hostele git',nights[hostIndex][1]+', '+cities[hostIndex].city)+'</div></aside><section class="agenda"><div class="days"><button aria-label="Önceki gün" '+(!day?'disabled':'')+'>‹</button><select aria-label="Gezi günü">'+options+'</select><button aria-label="Sonraki gün" '+(day===8?'disabled':'')+'>›</button></div><div class="memo">'+memo+'</div><div class="tools">'+extra.map(j=>link(trips[j][0]+' '+trips[j][1]+' · '+(j===0||j===4?'Havalimanı':'Terminal'),destinations[j])).join('')+'</div><div class="between"><h3>Önerilen duraklar</h3><strong>'+n+' / '+list.length+'</strong></div><progress max="'+(list.length||1)+'" value="'+n+'"></progress><div id="tasks"></div><div id="missed"></div><small>İşaretler bu cihazda saklanır. Açılış saatlerini haritadaki bağlantıdan kontrol edin.</small></section></div>';
+ home.innerHTML='<div class="planner"><aside><div id="next"></div><div class="tools"><button id="mapToday">Haritayı aç</button>'+link(day===4?cities[hostIndex].city+' hosteli':'Hostele git',nights[hostIndex][1]+', '+cities[hostIndex].city)+'</div></aside><section class="agenda"><div class="days"><button aria-label="Önceki gün" '+(!day?'disabled':'')+'>‹</button><select aria-label="Gezi günü">'+options+'</select><button aria-label="Sonraki gün" '+(day===8?'disabled':'')+'>›</button></div><div class="memo">'+memo+'</div><div class="tools">'+extra.map(j=>link(trips[j][0]+' '+trips[j][1]+' · '+(j===0||j===4?'Havalimanı':'Terminal'),destinations[j])).join('')+'</div><div class="distance">'+routeSummary(day)+'</div><div class="between"><h3>Önerilen duraklar</h3><strong>'+n+' / '+list.length+'</strong></div><progress max="'+(list.length||1)+'" value="'+n+'"></progress><div id="tasks"></div><div id="missed"></div><small>İşaretler bu cihazda saklanır. Açılış saatlerini haritadaki bağlantıdan kontrol edin.</small></section></div>';
  countdown();
- $('#mapToday').onclick=()=>navigate(1);
+ $('#mapToday').onclick=()=>navigate(1,i);
  const change=d=>{autoDay=false;day=d;today()};
  $('.days select').onchange=e=>change(+e.target.value);
  $('.days button:first-child').onclick=()=>change(day-1);$('.days button:last-child').onclick=()=>change(day+1);
@@ -101,7 +110,7 @@ function navigate(v,i=cityNow(),p){
  for(const [j,b] of Array.from($('#dock').children).entries())b.setAttribute('aria-pressed',String(j===v));
  home.hidden=v===1;explore.hidden=v!==1;
  if(!v)today();
- if(v===1){map.invalidateSize();show(i);if(p)choose(p,true)}
+ if(v===1){map.invalidateSize();show(i,p?.day??day);if(p)choose(p,true)}
  if(v===2){
   home.innerHTML='<div id="next"></div><h3>Biletler · Ocak 2027</h3><p>Her saat ilgili şehrin yerel saatidir. Peronu biletinizden doğrulayın.</p><div class="grid">'+trips.map((_,j)=>ticket(j)).join('')+'</div>';
   countdown();

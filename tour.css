@@ -116,3 +116,10 @@ html{scroll-padding-bottom:95px}
 #explore{grid-template-columns:minmax(0,1fr)}
 #explore .layout{min-width:0}
 #dashboard .days button{font-size:22px}
+#routeDays{display:flex;gap:6px}
+#routeDays button,#routeInfo select{border:1px solid #cfdaee;background:white;color:#1a3972;font-weight:600;min-height:44px;border-radius:10px;padding:7px 10px}
+#routeDays button[aria-pressed=true]{background:#204fd4;color:white}
+#routeInfo,.distance{background:#eef4ff;border-radius:12px;padding:12px;font-size:14px;line-height:1.6}
+.distance{margin-bottom:12px}
+#routeInfo select{width:100%;margin-top:6px}
+#routeInfo .quick,.distance .quick{margin-top:5px;background:#fff}

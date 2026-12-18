@@ -62,8 +62,31 @@ function choose(p,focus){
  }
  try{localStorage.setItem('tour-city',city.key)}catch{}
 }
-function show(i){
- city=cities[i];
+const routes=JSON.parse($('#routes').textContent);
+const km=m=>(m/1000).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:2})+' km';
+let mapDay=0,stationMode='hostel';
+function show(i,d=day){
+ const base=cities[i],days=plan.flatMap(([j],k)=>i===j?[k]:[]);
+ mapDay=days.includes(d)?d:(i===1&&day===4?3:days[0]);
+ const r=routes[mapDay],places=stops(mapDay);
+ city={...base,points:[...places,...base.points.filter(p=>p.kind!=='g')]};
+ $('#routeDays').replaceChildren();
+ for(const n of days){
+  const b=document.createElement('button');b.textContent=(22+n)+' Ocak';b.setAttribute('aria-pressed',n===mapDay);
+  b.onclick=()=>show(i,n);$('#routeDays').append(b);
+ }
+ const direct=mapDay===1&&stationMode==='direct',bag=mapDay===1&&stationMode==='bag';
+ const extra=direct?r.station[0]:bag?r.station[1]:null;
+ const total=r?r.meters+(extra?.meters||0)-(direct?r.legs.at(-1):0):0;
+ $('#routeInfo').innerHTML=extra?'<strong>'+(direct?'Hostel → gezi → terminal':'Hostel → gezi → hostel → terminal')+' · '+km(total)+'</strong><div>Terminale son yürüyüş '+km(extra.meters)+'. Peronu biletle doğrulayın.</div>':routeSummary(mapDay);
+ if(mapDay===1){
+  const pick=document.createElement('select');pick.setAttribute('aria-label','Prag dönüş seçimi');
+  for(const [value,name] of [['hostel','Hostele dön'],['direct','Doğrudan terminale git'],['bag','Hostelden bagajı al → Terminal']]){
+   pick.add(new Option(name,value,false,value===stationMode));
+  }
+  pick.onchange=()=>{stationMode=pick.value;show(i,mapDay)};
+  $('#routeInfo').append(pick);
+ }
  $("#geo").textContent="";
  if(fallback)fallback.remove();
  const origin=map.project([...city.center].reverse(),city.z).subtract(L.point(city.screen).divideBy(2));
@@ -72,12 +95,19 @@ function show(i){
  layer.clearLayers();markers.clear();
  for(const t of $('.cities').children)t.setAttribute('aria-pressed',String(t.dataset.city===city.key));
  itinerary(i);
- $('.city-summary').textContent=city.city+' · '+city.points.filter(p=>p.kind==='g').length+' durak · '+city.km.toLocaleString('tr-TR')+' km';
+ $('.city-summary').textContent=r?city.city+' · '+places.length+' durak · '+km(total):'Budapeşte · Dönüş günü';
  $('.trip-note').textContent=city.note;
  $('.list').replaceChildren();
  $('.stops-details summary').textContent='Durak listesi · '+city.points.length+' nokta';
- for(const [color,weight] of [['white',8],['#2350d8',4]])L.geoJSON(city.route,{style:{color,weight},interactive:false}).addTo(layer);
- bounds=L.latLngBounds(city.points.map(coords));fit();
+ const line=direct?{type:'LineString',coordinates:r.line.coordinates.slice(0,r.end+1)}:r?.line;
+ bounds=L.latLngBounds(city.points.map(coords));
+ for(const geo of [line,extra?.line].filter(Boolean)){
+  for(const [color,weight] of [['white',8],['#2350d8',4]]){
+   const trail=L.geoJSON(geo,{style:{color,weight},interactive:false}).addTo(layer);
+   bounds.extend(trail.getBounds());
+  }
+ }
+ fit();
  if(!navigator.onLine)fallback.addTo(map);
  for(const p of city.points){
   const icon=L.divIcon({className:'pin '+p.kind,html:p.label,iconSize:[30,30]});
